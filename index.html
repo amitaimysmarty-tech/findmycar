@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FindMyCar">
+<title>FindMyCar</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0b1736;--mute:#5d6884;--soft:#eef1f8;--blue:#1557e6}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121a30;--ink:#f2f5ff;--mute:#9aa6c6;--soft:#1f2946;--blue:#2f6df6}}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font:16px/1.45 Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+#map{flex:1;min-height:200px;direction:ltr}
+#panel{padding:20px 18px calc(18px + env(safe-area-inset-bottom));max-height:65%;overflow:auto;border-radius:26px 26px 0 0;margin-top:-22px;background:var(--bg);position:relative;z-index:1000;box-shadow:0 -10px 30px #0003}
+h1{font-size:26px;line-height:1.2}p,small{color:var(--mute)}
+button,a.b{font:600 17px Rubik,system-ui,sans-serif;border:0;border-radius:16px;padding:15px;width:100%;display:block;text-align:center;text-decoration:none;background:var(--soft);color:var(--ink);margin-top:10px;cursor:pointer}
+.main{background:var(--blue)!important;color:#fff!important}
+button.park{font-size:30px;font-weight:800;padding:26px;border-radius:24px}
+button:disabled{opacity:.6}
+input{width:100%;font:16px Rubik,system-ui,sans-serif;padding:13px;border-radius:14px;border:0;background:var(--soft);color:var(--ink);margin-top:12px}
+.dist{font-size:54px;font-weight:800;line-height:1.1;margin-top:6px}
+details{margin-top:16px}summary{color:var(--mute);cursor:pointer}
+.old{display:block;padding:10px 0;color:var(--blue)}
+#msg{margin-top:10px;font-weight:600;color:var(--ink)}
+.pin{background:#1557e6;color:#fff;font:800 22px/36px Rubik,sans-serif;text-align:center;border-radius:10px;border:2px solid #fff;box-shadow:0 4px 12px #0006}
+</style>
+</head>
+<body>
+<div id="map" aria-label="מפה"></div>
+<main id="panel"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const KEY='findmycar-v1',$=id=>document.getElementById(id);
+let data={car:null,history:[]},me=null,msg='',busy=false,sure=false,centered=false;
+try{Object.assign(data,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){msg='הדפדפן לא מאפשר לשמור. צא מגלישה פרטית.'}}
+
+let map=null,carM=null,meM=null;
+if(window.L){
+ map=L.map('map',{zoomControl:false}).setView([31.8,35],8);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+}
+function draw(){
+ if(!map)return;
+ if(carM){carM.remove();carM=null}
+ if(data.car)carM=L.marker(data.car.pos,{icon:L.divIcon({className:'pin',html:'P',iconSize:[40,40]})}).addTo(map);
+ if(me){if(!meM)meM=L.circleMarker(me.pos,{radius:9,color:'#fff',weight:3,fillColor:'#1557e6',fillOpacity:1}).addTo(map);else meM.setLatLng(me.pos)}
+}
+function fit(){
+ if(!map)return;
+ if(data.car&&me)map.fitBounds([data.car.pos,me.pos],{padding:[60,60],maxZoom:18});
+ else if(data.car||me)map.setView((data.car||me).pos,17);
+}
+const meters=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])*r/2),y=(b[0]-a[0])*r;return Math.round(Math.hypot(x,y)*6371000)};
+const far=m=>m<1000?m+' מ׳':(m/1000).toFixed(1)+' ק״מ';
+const when=t=>new Date(t).toLocaleString('he-IL',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+const link=p=>`https://www.google.com/maps/dir/?api=1&destination=${p[0]},${p[1]}&travelmode=walking`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function render(){
+ const c=data.car;
+ let h=c?`<small>נשמר ${when(c.time)}, דיוק כ-${c.acc} מ׳</small>
+  <div class="dist" id="dist">${me?far(meters(me.pos,c.pos)):'…'}</div>
+  ${c.acc>30?'<p>המיקום משוער. כדאי לרשום קומה או סימן.</p>':''}
+  <input id="note" aria-label="הערה" placeholder="קומה, עמוד, סימן" value="${esc(c.note||'')}">
+  <a class="b main" href="${link(c.pos)}" target="_blank" rel="noopener">נווט לרכב</a>
+  <button id="done">${sure?'להקיש שוב לסגירת החניה':'הגעתי לרכב'}</button>`
+ :`<h1>איפה חנית?</h1><p>לחץ כשאתה ליד הרכב.</p>
+  <button class="main park" id="park" ${busy?'disabled':''}>${busy?'מאתר…':'חניתי'}</button>`;
+ h+=`<div id="msg" role="status">${msg}</div>`;
+ if(data.history.length)h+=`<details><summary>חניות קודמות</summary>${data.history.map(p=>`<a class="old" href="${link(p.pos)}" target="_blank" rel="noopener">${when(p.time)} ${esc(p.note||'')}</a>`).join('')}<button id="clear">מחיקת ההיסטוריה</button></details>`;
+ $('panel').innerHTML=h;
+}
+const fix=p=>({pos:[p.coords.latitude,p.coords.longitude],acc:Math.round(p.coords.accuracy)});
+const geoError=e=>{msg=e.code===1?'אין הרשאת מיקום. אשר אותה בהגדרות הטלפון והדפדפן, ורענן.':'אין קליטת מיקום. צא לשטח פתוח ונסה שוב.'};
+
+// אוסף קריאות GPS במשך 8 שניות ושומר את המדויקת ביותר
+function park(){
+ if(!navigator.geolocation){msg='הדפדפן לא תומך במיקום.';render();return}
+ busy=true;msg='';render();
+ let best=null,err=null;
+ const id=navigator.geolocation.watchPosition(p=>{const f=fix(p);if(!best||f.acc<best.acc)best=f},e=>{err=e},{enableHighAccuracy:true,maximumAge:0});
+ const start=Date.now();
+ const timer=setInterval(()=>{
+  const t=Date.now()-start;
+  if(!(err&&err.code===1)&&t<20000&&(!best||(t<8000&&best.acc>8)))return;
+  clearInterval(timer);navigator.geolocation.clearWatch(id);busy=false;
+  if(best){data.car={...best,time:Date.now(),note:''};me=best;msg='החניה נשמרה';save();draw();fit()}
+  else geoError(err||{code:2});
+  render();
+ },500);
+}
+document.addEventListener('click',e=>{
+ const id=e.target.id;
+ if(id==='park')park();
+ else if(id==='done'){
+  if(!sure){sure=true}else{data.history=[data.car,...data.history].slice(0,30);data.car=null;sure=false;msg='';save();draw()}
+  render();
+ }
+ else if(id==='clear'){data.history=[];save();render()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='note'&&data.car){data.car.note=e.target.value;save()}});
+if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{
+ me=fix(p);draw();
+ if(!centered){centered=true;fit()}
+ const d=$('dist');if(d&&data.car)d.textContent=far(meters(me.pos,data.car.pos));
+},e=>{geoError(e);if(!$('note')||document.activeElement!==$('note'))render()},{enableHighAccuracy:true});
+render();draw();fit();
+</script>
+</body>
+</html>
