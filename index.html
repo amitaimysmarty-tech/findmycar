@@ -19,7 +19,7 @@ body{font:15px/1.45 Rubik,system-ui,sans-serif;background:var(--bg);color:var(--
 #map{position:fixed;inset:0;direction:ltr;z-index:0;background:var(--soft)}
 .dark .leaflet-tile{filter:invert(1) hue-rotate(190deg) brightness(.85) contrast(.9)}
 .leaflet-top{top:env(safe-area-inset-top)}
-#sheet{position:fixed;z-index:1000;inset-inline:10px;bottom:calc(84px + env(safe-area-inset-bottom));max-height:68dvh;overflow:auto;background:var(--bg);border-radius:30px;padding:20px;box-shadow:0 12px 40px #0b173640}
+#sheet{position:fixed;z-index:1000;inset-inline:10px;bottom:calc(84px + env(safe-area-inset-bottom));max-height:60dvh;overflow:auto;background:var(--bg);border-radius:30px;padding:20px;box-shadow:0 12px 40px #0b173640}
 #sheet.full{inset:0 0 calc(74px + env(safe-area-inset-bottom));max-height:none;border-radius:0;padding-top:calc(24px + env(safe-area-inset-top))}
 nav{position:fixed;z-index:1001;bottom:0;inset-inline:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);padding:8px 8px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #0b17361f}
 button,.btn{font:500 15px Rubik,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:0;border-radius:18px;padding:14px;cursor:pointer;text-decoration:none;text-align:center;display:block}
@@ -35,7 +35,7 @@ h1{font-size:26px;line-height:1.2}small,p{color:var(--mute)}
 .badge{color:var(--green);font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 input[type=text]{width:100%;font:16px Rubik,sans-serif;padding:14px;border:0;border-radius:16px;background:var(--soft);color:var(--ink);margin-top:12px}
-img.photo{width:100%;max-height:180px;object-fit:cover;border-radius:18px;margin-top:10px}
+img.photo{width:100%;max-height:110px;object-fit:cover;border-radius:18px;margin-top:10px}
 .item{background:var(--soft);border-radius:22px;padding:16px;margin-top:12px}.item .grid{margin-bottom:0}.item button,.item .btn{background:var(--bg)}
 .row{width:100%;margin-top:10px}
 .pin{background:var(--blue);color:#fff;font:800 24px/40px Rubik,sans-serif;text-align:center;border-radius:50% 50% 50% 4px;border:3px solid #fff;box-shadow:0 6px 16px #0007}
@@ -44,6 +44,9 @@ img.photo{width:100%;max-height:180px;object-fit:cover;border-radius:18px;margin
 #splash{position:fixed;inset:0;z-index:3000;background:#0b1736;color:#fff;display:grid;place-content:center;justify-items:center;gap:16px;font-size:30px;font-weight:800;animation:out .4s 1.1s forwards}
 #splash img{width:112px;border-radius:28px}@keyframes out{to{opacity:0;visibility:hidden}}
 summary{margin-top:12px;padding:12px 16px;border-radius:16px;background:var(--soft);cursor:pointer;font-weight:500}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}
+.toggle{width:100%;background:none;color:var(--mute);padding:12px 0 0}
+#sheet:not(.full){padding:16px}#sheet:not(.full) .dist{font-size:36px}#sheet:not(.full) #arrow{width:60px;height:60px}#hint{display:block}
 .chips{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}.chips button{flex:none;padding:9px 14px}.chips button.on{background:var(--blue);color:#fff}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-inline-end:6px}
 </style>
@@ -89,8 +92,8 @@ function markers(){
 function fit(){
  if(!map)return;
  const pts=[data.car,me].filter(Boolean).map(x=>x.pos);
- if(pts.length>1)map.fitBounds(pts,{paddingTopLeft:[50,60],paddingBottomRight:[50,innerHeight*.55],maxZoom:18});
- else if(pts.length){map.setView(pts[0],17,{animate:false});map.panBy([0,innerHeight*.22],{animate:false})}
+ if(pts.length>1)map.fitBounds(pts,{paddingTopLeft:[50,60],paddingBottomRight:[50,($('sheet').offsetHeight+110)],maxZoom:18});
+ else if(pts.length){map.setView(pts[0],17,{animate:false});map.panBy([0,($('sheet').offsetHeight/2+40)],{animate:false})}
 }
 // מעדכן רק מרחק וחץ, בלי לצייר את המסך מחדש
 function live(){
@@ -101,11 +104,10 @@ function live(){
 }
 const COLORS=[['#e5484d','אדום','Red'],['#2161f5','כחול','Blue'],['#0e9f6e','ירוק','Green'],['#e8a317','צהוב','Yellow']];
 const colorName=h=>{const c=COLORS.find(x=>x[0]===h);return c?L_(c[1],c[2]):''};
-function extras(c){return `<details id="more" ${moreOpen?'open':''}><summary>${[c.floor&&L_('קומה','Floor')+' '+'\u2066'+c.floor+'\u2069',colorName(c.color)].filter(Boolean).join(' · ')||L_('קומה, צבע ותזכורת','Floor, color, reminder')}</summary><div class="chips" dir="ltr" aria-label="${L_('קומה','Floor')}">${['-4','-3','-2','-1','0','1','2','3','4'].map(f=>`<button data-a="floor" data-v="${f}" class="${c.floor===f?'on':''}">${f}</button>`).join('')}</div>
+function extras(c){return `<div class="chips" dir="ltr" aria-label="${L_('קומה','Floor')}">${['-4','-3','-2','-1','0','1','2','3','4'].map(f=>`<button data-a="floor" data-v="${f}" class="${c.floor===f?'on':''}">${f}</button>`).join('')}</div>
 <div class="chips">${COLORS.map(([h,he,en])=>`<button data-a="color" data-v="${h}" class="${c.color===h?'on':''}"><i class="dot" style="background:${h}"></i>${L_(he,en)}</button>`).join('')}</div>
-<div class="chips"><small style="align-self:center">${L_('תזכורת ביומן בעוד','Calendar reminder in')}</small>${[1,2,3,4].map(h=>`<button data-a="remind" data-v="${h}">${h} ${L_('שע׳','h')}</button>`).join('')}</div></details>`}
-let moreOpen=false;
-document.addEventListener('toggle',e=>{if(e.target.id==='more')moreOpen=e.target.open},true);
+<div class="chips"><small style="align-self:center">${L_('תזכורת ביומן בעוד','Calendar reminder in')}</small>${[1,2,3,4].map(h=>`<button data-a="remind" data-v="${h}">${h} ${L_('שע׳','h')}</button>`).join('')}</div>`}
+let open=false;
 // 7: אירוע יומן עם התראה 10 דקות לפני הסיום
 function remind(h){
  const f=d=>new Date(d).toISOString().replace(/[-:]|\.\d{3}/g,''),end=Date.now()+h*36e5;
@@ -121,12 +123,14 @@ function render(){
  else if(tab==='settings')s.innerHTML=`<h1>${L_('הגדרות','Settings')}</h1><button class="row" data-a="lang">${L_('English','עברית')}</button><button class="row" data-a="dark">${data.dark?L_('מעבר למצב בהיר','Light mode'):L_('מעבר למצב כהה','Dark mode')}</button><button class="row" data-a="wipe">${sure==='wipe'?L_('לחץ שוב למחיקת הכל','Tap again to delete all'):L_('מחיקת כל המידע','Delete all data')}</button><p class="row">${L_('המידע נשמר בטלפון שלך בלבד. זיהוי חניה אוטומטי לא אפשרי בגרסת ווב.','Data stays on your phone. A web app cannot detect parking by itself.')}</p>`;
  else if(!c)s.innerHTML=`<h1>${L_('איפה חנית?','Where did you park?')}</h1><p>${L_('לחץ כשאתה ליד הרכב, ואנחנו נזכור.','Tap while next to your car.')}</p><button class="primary park" data-a="park" ${busy?'disabled':''}>${busy?L_('מאתר…','Locating…'):L_('חניתי','I parked')}</button>`;
  else s.innerHTML=`<div class="top"><div><span class="badge">${L_('הרכב שמור','Car saved')}</span><div class="dist" id="dist"></div><small>${L_('חונה','Parked')} <span id="since">${since(c.time)}</span>, ${L_('דיוק','accuracy')} ${c.acc} ${L_('מ׳','m')}</small></div><button id="arrow" data-a="compass" aria-label="מצפן"><svg width="40" height="40" viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z" fill="var(--blue)"/></svg></button></div><small id="hint"></small>
- <input type="text" id="note" placeholder="${L_('עמוד, שורה, סימן','Pillar, row, landmark')}" aria-label="הערה" value="${esc(c.note)}">
+ <div class="two"><a class="btn primary" href="${url(c.pos)}" target="_blank" rel="noopener">${L_('נווט לרכב','Walk to car')}</a>
+ <button data-a="done">${sure==='done'?L_('לחץ שוב','Tap again'):L_('הגעתי','Arrived')}</button></div>
+ <button class="toggle" data-a="more" aria-expanded="${open}">${open?L_('סגור פרטים ▾','Hide details ▾'):L_('פרטים, תמונה ותזכורת ▴','Details, photo, reminder ▴')}</button>
+ ${open?`<input type="text" id="note" placeholder="${L_('עמוד, שורה, סימן','Pillar, row, landmark')}" aria-label="${L_('הערה','Note')}" value="${esc(c.note)}">
  ${extras(c)}
- ${c.photo?`<img class="photo" src="${c.photo}" alt="תמונת החניה">`:''}
+ ${c.photo?`<img class="photo" src="${c.photo}" alt="${L_('תמונת החניה','Parking photo')}">`:''}
  <div class="grid"><button data-a="photo">${c.photo?L_('תמונה חדשה','New photo'):L_('צלם מקום','Photo')}</button><button data-a="share">${L_('שיתוף','Share')}</button><button data-a="center">${L_('הצג במפה','Show map')}</button></div>
- <a class="btn primary" href="${url(c.pos)}" target="_blank" rel="noopener">${L_('נווט לרכב','Walk to car')}</a>
- <button class="row" data-a="done">${sure==='done'?L_('לחץ שוב לסגירת החניה','Tap again to close'):L_('הגעתי לרכב','I reached my car')}</button><small>${L_('הנקודה לא מדויקת? גרור את ה-P במפה.','Wrong spot? Drag the P on the map.')}</small>`;
+ <small>${L_('הנקודה לא מדויקת? גרור את ה-P במפה.','Wrong spot? Drag the P on the map.')}</small>`:''}`;
  live();
 }
 const geoFail=e=>toast(e.code===1?L_('אין הרשאת מיקום. אשר בהגדרות הטלפון ורענן.','Location permission is off.'):L_('אין קליטת מיקום. צא לשטח פתוח.','No location signal.'));
@@ -158,14 +162,15 @@ document.addEventListener('click',e=>{
  if(a==='park')return park();
  if(a==='photo')return $('file').click();
  if(a==='compass')return compass();
+ if(a==='more'){open=!open;render();fit();return}
  if(a==='remind')return remind(+v);
  if(a==='floor'||a==='color'){c[a]=c[a]===v?'':v;save();const y=$('sheet').scrollTop;render();$('sheet').scrollTop=y;return}
  if(a==='lang'){data.lang=data.lang==='en'?'he':'en';applyLang()}
- if(a==='center')return fit();
+ if(a==='center'){open=false;render();return fit()}
  if(a==='share'){const link=url(c.pos);if(navigator.share)navigator.share({title:'הרכב שלי',url:link}).catch(()=>{});else navigator.clipboard.writeText(link).then(()=>toast('הקישור הועתק'),()=>toast('לא ניתן להעתיק'));return}
  if((a==='done'||a==='wipe')&&sure!==a){sure=a;return render()}
  if(a==='tab'){tab=v;sure=''}
- if(a==='done'){close();sure=''}
+ if(a==='done'){close();sure='';open=false}
  if(a==='wipe'){data.car=null;data.history=[];sure='';toast('המידע נמחק')}
  if(a==='del')data.history.splice(v,1);
  if(a==='restore'){const p=data.history.splice(v,1)[0];if(c)close();data.car=p;tab='car'}
